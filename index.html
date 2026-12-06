@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#141615">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>灰烬防线 · ASHFALL — 末日自动攻击肉鸽</title>
+  <link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body>
+  <main id="app" data-screen="title">
+    <!-- 主游戏画布 -->
+    <canvas id="gameCanvas" aria-label="灰烬防线战场"></canvas>
+
+    <!-- 标题界面 -->
+    <section id="titleScreen" class="overlay-screen active" aria-label="主菜单">
+      <div class="title-bg-grid"></div>
+      <div class="title-panel">
+        <header class="title-header">
+          <div class="hazard-tag">SECTOR 07 // DOOMSDAY PROTOCOL</div>
+          <h1 class="game-title">灰烬防线</h1>
+          <p class="game-subtitle">ASHFALL · 末日废土 2D 自动攻击肉鸽生存</p>
+        </header>
+
+        <div class="title-meta-bar">
+          <span class="meta-chip" id="titleScrapChip">废料零件: <strong>0</strong></span>
+          <span class="meta-chip" id="titleStageChip">关卡进度: <strong>0/3</strong></span>
+          <span class="meta-chip" id="titleBestChip">无尽最高: <strong>0</strong></span>
+          <span class="meta-chip" id="titleExtremeChip">极限最高: <strong>0</strong></span>
+          <span class="meta-chip" id="titleLoadChip">素材加载中...</span>
+        </div>
+
+        <!-- 模式选择：关卡 / 无尽 / 极限 -->
+        <div class="mode-section">
+          <div class="section-label">选择作战模式</div>
+          <div id="modeTabs" class="mode-tabs" role="tablist" aria-label="游戏模式"></div>
+          <div id="modeRuleBar" class="mode-rule-bar"></div>
+          <div id="stagePickerWrap" class="stage-picker-wrap">
+            <div id="stageGrid" class="stage-grid"></div>
+          </div>
+        </div>
+
+        <!-- 幸存者选择 -->
+        <div class="survivor-section">
+          <div class="section-label">选择出战幸存者</div>
+          <div id="survivorGrid" class="survivor-grid"></div>
+        </div>
+
+        <!-- 主操作按钮 -->
+        <div class="title-actions">
+          <button id="btnStartGame" class="btn-primary" type="button">
+            <span class="btn-main-text" id="btnStartMainText">进入废土防线</span>
+            <span class="btn-sub-text" id="btnStartSubText">STAGE MODE // 关卡突围</span>
+          </button>
+          <div class="title-secondary-row">
+            <button id="btnOpenArmory" class="btn-secondary" type="button">营地改装台</button>
+            <button id="btnOpenManual" class="btn-secondary" type="button">废土手册</button>
+            <button id="btnTitleSound" class="btn-secondary" type="button">音效: 开</button>
+          </div>
+        </div>
+
+        <footer class="title-hints">
+          <span>端游: WASD/方向键移动 · Space 翻滚 · Q 战术技能 · 自动开火</span>
+          <span>手游: 左侧滑屏摇杆 · 右下战术按钮 · 竖屏/横屏自适应</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- 战斗 HUD -->
+    <section id="hudLayer" class="hud-layer hidden" aria-label="战斗状态">
+      <!-- 左上角：幸存者状态 -->
+      <div class="hud-top-left">
+        <div class="hud-status-card">
+          <div class="hud-hero-row">
+            <div class="hud-hero-name" id="hudHeroName">游侠 · 凯恩</div>
+            <div class="hud-level-badge" id="hudLevel">LV.1</div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label">
+              <span>生命</span>
+              <span id="hudHpText">100 / 100</span>
+            </div>
+            <div class="bar-track hp-track">
+              <div class="bar-fill hp-fill" id="hudHpBar" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label">
+              <span>经验</span>
+              <span id="hudXpText">0 / 110</span>
+            </div>
+            <div class="bar-track xp-track">
+              <div class="bar-fill xp-fill" id="hudXpBar" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="hud-mini-meta">
+            <span class="meta-item" id="hudRevives">复苏器 2/2</span>
+            <span class="meta-item" id="hudOvercharge">穿甲充能 0/12</span>
+            <span class="meta-item" id="hudScrapRun">废料 +0</span>
+          </div>
+        </div>
+        <!-- 武器与模组栏 -->
+        <div class="hud-loadout-row" id="hudLoadout"></div>
+      </div>
+
+      <!-- 顶部中央：波次、时间与 Boss 血条 -->
+      <div class="hud-top-center">
+        <div class="wave-banner">
+          <div class="wave-row">
+            <span id="hudWave">第 1 波</span>
+            <span class="wave-time" id="hudTime">00:00</span>
+          </div>
+          <div class="wave-sub" id="hudZoneName">旧高架枢纽</div>
+        </div>
+
+        <div id="bossBarWrap" class="boss-bar-wrap hidden">
+          <div class="boss-header">
+            <span class="boss-name" id="bossName">铁锈屠夫</span>
+            <span class="boss-hp-text" id="bossHpText">1800 / 1800</span>
+          </div>
+          <div class="bar-track boss-track">
+            <div class="bar-fill boss-fill" id="bossHpFill" style="width: 100%"></div>
+          </div>
+          <div class="boss-state-tag hidden" id="bossStateTag">过热破防 · 伤害 +50%</div>
+        </div>
+
+        <div id="eventToast" class="event-toast hidden"></div>
+      </div>
+
+      <!-- 右上角：击杀、控制按钮与小地图 -->
+      <div class="hud-top-right">
+        <div class="hud-top-controls">
+          <div class="kill-pill">
+            <span>击杀 <strong id="hudKills">0</strong></span>
+          </div>
+          <button id="btnHudSound" class="icon-btn" type="button" title="音效开关" aria-label="音效开关">🔊</button>
+          <button id="btnHudPause" class="icon-btn" type="button" title="暂停 (Esc)" aria-label="暂停">⏸</button>
+        </div>
+        <div class="minimap-frame">
+          <canvas id="minimapCanvas" width="144" height="115" aria-label="废土区域小地图"></canvas>
+          <div class="minimap-caption" id="minimapCaption">旧高架枢纽</div>
+        </div>
+      </div>
+
+      <!-- 交互提示浮标 -->
+      <div id="interactPrompt" class="interact-prompt hidden">
+        <span id="interactText">靠近设施</span>
+        <button id="btnInteractPrompt" type="button">启动 [E]</button>
+      </div>
+
+      <!-- 底部技能与触屏控制区 -->
+      <div class="hud-bottom-controls">
+        <!-- 移动端/触屏虚拟摇杆提示层（由 canvas 或 DOM 动态渲染） -->
+        <div id="joystickLayer" class="joystick-layer">
+          <div id="joystickBase" class="joystick-base hidden">
+            <div id="joystickKnob" class="joystick-knob"></div>
+          </div>
+        </div>
+
+        <!-- 右下角：战术动作按钮（端游显示快捷键，手游可直接点击） -->
+        <div class="action-pad">
+          <button id="btnActionInteract" class="tactical-btn btn-interact hidden" type="button">
+            <span class="key-badge">E</span>
+            <span class="btn-label">启动</span>
+          </button>
+          <button id="btnActionSkill" class="tactical-btn btn-skill" type="button">
+            <span class="key-badge">Q</span>
+            <span class="btn-label" id="skillBtnName">震荡雷</span>
+            <span class="cd-overlay" id="skillCdOverlay"></span>
+            <span class="cd-text" id="skillCdText"></span>
+          </button>
+          <button id="btnActionDash" class="tactical-btn btn-dash" type="button">
+            <span class="key-badge">Space</span>
+            <span class="btn-label">翻滚</span>
+            <span class="cd-overlay" id="dashCdOverlay"></span>
+            <span class="cd-text" id="dashCdText"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 升级三选一面板 -->
+    <section id="levelUpModal" class="modal-backdrop hidden" aria-label="战术升级选择">
+      <div class="modal-card levelup-panel">
+        <header class="modal-header">
+          <div class="modal-kicker">TACTICAL UPGRADE // 战场补给</div>
+          <h2 id="levelUpTitle">等级提升 · 选择一项改装</h2>
+          <p class="modal-sub" id="levelUpSub">快捷键 1 / 2 / 3 或点击卡片确认</p>
+        </header>
+        <div id="upgradeCards" class="upgrade-cards"></div>
+        <footer class="levelup-footer">
+          <button id="btnReroll" class="btn-secondary" type="button">刷新选项 [R] (<span id="rerollCount">1</span>)</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- 暂停面板 -->
+    <section id="pauseModal" class="modal-backdrop hidden" aria-label="暂停菜单">
+      <div class="modal-card compact-panel">
+        <header class="modal-header">
+          <div class="modal-kicker">SYSTEM PAUSED</div>
+          <h2>防线休整</h2>
+        </header>
+        <div class="stat-grid">
+          <div class="stat-box"><span>波次</span><strong id="pauseWave">1</strong></div>
+          <div class="stat-box"><span>用时</span><strong id="pauseTime">00:00</strong></div>
+          <div class="stat-box"><span>击杀</span><strong id="pauseKills">0</strong></div>
+          <div class="stat-box"><span>等级</span><strong id="pauseLevel">1</strong></div>
+        </div>
+        <div class="toggle-list">
+          <button id="btnToggleAutoSkill" class="toggle-btn" type="button">自动释放战术技: 关</button>
+          <button id="btnToggleVfx" class="toggle-btn" type="button">特效等级: 低（清晰优先）</button>
+          <button id="btnToggleDmgNum" class="toggle-btn" type="button">伤害数字: 开</button>
+          <button id="btnToggleSound" class="toggle-btn" type="button">战斗音效: 开</button>
+          <button id="btnToggleFullscreen" class="toggle-btn" type="button">全屏显示</button>
+        </div>
+        <div class="modal-actions">
+          <button id="btnResume" class="btn-primary" type="button">继续防线</button>
+          <button id="btnRestart" class="btn-secondary" type="button">重新开局</button>
+          <button id="btnQuitTitle" class="btn-danger" type="button">返回营地</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 复苏器确认面板 -->
+    <section id="reviveModal" class="modal-backdrop hidden" aria-label="紧急复苏">
+      <div class="modal-card compact-panel">
+        <header class="modal-header">
+          <div class="modal-kicker danger-text">CRITICAL INJURY // 生命垂危</div>
+          <h2>启动紧急复苏器？</h2>
+          <p class="modal-sub" id="reviveSub">剩余复苏器 2/2 · 恢复 65% 生命并击退周围尸潮，获得 2.5 秒无敌</p>
+        </header>
+        <div class="modal-actions">
+          <button id="btnConfirmRevive" class="btn-primary" type="button">启动复苏再战</button>
+          <button id="btnDeclineRevive" class="btn-danger" type="button">结束本局结算</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 结算面板 -->
+    <section id="gameOverModal" class="modal-backdrop hidden" aria-label="战斗结算">
+      <div class="modal-card compact-panel">
+        <header class="modal-header">
+          <div class="modal-kicker" id="gameOverKicker">SIGNAL LOST // 防线失守</div>
+          <h2 id="gameOverTitle">防线报告</h2>
+        </header>
+        <div class="stat-grid">
+          <div class="stat-box"><span>存活时间</span><strong id="endTime">00:00</strong></div>
+          <div class="stat-box"><span>到达波次</span><strong id="endWave">1</strong></div>
+          <div class="stat-box"><span>消灭感染体</span><strong id="endKills">0</strong></div>
+          <div class="stat-box"><span>获得废料</span><strong id="endScrap">+0</strong></div>
+        </div>
+        <div id="endBuildSummary" class="end-build-summary"></div>
+        <div class="modal-actions">
+          <button id="btnNextStage" class="btn-primary hidden" type="button">前往下一关</button>
+          <button id="btnPlayAgain" class="btn-primary" type="button">再次出击</button>
+          <button id="btnBackCamp" class="btn-secondary" type="button">返回营地改装</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 营地改装台面板（局外成长） -->
+    <section id="armoryModal" class="modal-backdrop hidden" aria-label="营地改装台">
+      <div class="modal-card wide-panel">
+        <header class="modal-header">
+          <div class="modal-kicker">CAMP ARMORY // 永久强化</div>
+          <h2>营地改装台</h2>
+          <p class="modal-sub">可用废料零件: <strong id="armoryScrapVal">0</strong></p>
+        </header>
+        <div id="armoryList" class="armory-grid"></div>
+        <footer class="modal-footer-row">
+          <button id="btnResetArmory" class="btn-secondary" type="button">重置返还废料</button>
+          <button id="btnCloseArmory" class="btn-primary" type="button">返回主菜单</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- 废土手册面板 -->
+    <section id="manualModal" class="modal-backdrop hidden" aria-label="废土生存手册">
+      <div class="modal-card wide-panel">
+        <header class="modal-header">
+          <div class="modal-kicker">FIELD MANUAL // 战术指南</div>
+          <h2>废土生存手册</h2>
+        </header>
+        <div class="manual-body">
+          <div class="manual-block">
+            <h3>1. 核心节奏与战斗</h3>
+            <p>所有装备均为<strong>自动瞄准与自动攻击</strong>，你只需专注走位、拉扯尸潮与释放翻滚/战术技能。升级节奏经过刻意放缓，每次升级都更具分量；每 12~14 次主武器射击触发一次<strong>穿甲过载弹</strong>。</p>
+          </div>
+          <div class="manual-block">
+            <h3>2. 武器进化配方（武器 Lv.5 + 对应模组）</h3>
+            <ul>
+              <li><strong>改装步枪</strong> + 高速弹匣 → <strong>穿甲脉冲步枪</strong>（穿透 3 目标）</li>
+              <li><strong>短管霰弹</strong> + 燃烧弹头 → <strong>龙息破片霰弹</strong>（附带灼烧）</li>
+              <li><strong>回旋锯片</strong> + 伺服马达 → <strong>高频链锯阵</strong>（高速切割与击退）</li>
+              <li><strong>便携哨塔</strong> + 扩容电池 → <strong>双联压制哨塔</strong>（双管连射）</li>
+              <li><strong>破片迫击雷</strong> + 高爆火药 → <strong>集束破片炮</strong>（分裂子雷）</li>
+              <li><strong>电弧线圈</strong> + 防弹插板 → <strong>高压电磁链</strong>（多段连锁麻痹）</li>
+            </ul>
+          </div>
+          <div class="manual-block">
+            <h3>3. 废土四大区域与交互设施</h3>
+            <ul>
+              <li><strong>旧高架枢纽（中央）</strong>：开阔柏油路，散落可引爆的<strong>红色油桶</strong>，适合拉怪爆破。</li>
+              <li><strong>锈铁集装箱区（东北）</strong>：金属障碍可挡远程火力，内设 <strong>EMP 干扰塔</strong>（范围减速 55%）。</li>
+              <li><strong>辐射泥沼浅滩（西南）</strong>：油污泥地会减缓双方移速，可用来拖住奔尸群。</li>
+              <li><strong>废弃检查站（东南）</strong>：内设 <strong>防御中继站</strong>（临时减伤 35% + 攻速提升）。</li>
+              <li>地图分布 3 座<strong>战地医疗站</strong>（一次性回复 35% 生命 + 经验芯片）与定时<strong>空投补给箱</strong>。</li>
+            </ul>
+          </div>
+          <div class="manual-block">
+            <h3>4. 三大作战模式与首领机制</h3>
+            <ul>
+              <li><strong>关卡模式</strong>：共 3 关（灰烬高架 4 波 / 辐射泥沼 5 波 / 赤沙终线 6 波），击溃关卡最终首领即获胜并解锁下一关。</li>
+              <li><strong>无尽模式</strong>：波次无限推进，每 4 波轮换三大首领，完整支持空投与战地医疗站。</li>
+              <li><strong>极限模式</strong>：无医疗包、无医疗站、无空投、无脱战回血、无复苏器；升级所需经验大幅提高，每 3 波出现强化首领（血量/伤害与攻频更高），废料收益提升至 1.6 倍。</li>
+              <li>首领重击后会进入短暂的<strong>过热破防期</strong>（常规/无尽 +50% 伤害，极限 +30% 伤害且窗口更短）。</li>
+            </ul>
+          </div>
+        </div>
+        <footer class="modal-footer-row">
+          <button id="btnCloseManual" class="btn-primary" type="button">关闭手册</button>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js?v=3"></script>
+  <script src="js/audio.js?v=3"></script>
+  <script src="js/assets.js?v=3"></script>
+  <script src="js/effects.js?v=3"></script>
+  <script src="js/world.js?v=3"></script>
+  <script src="js/input.js?v=3"></script>
+  <script src="js/weapons.js?v=3"></script>
+  <script src="js/entities.js?v=3"></script>
+  <script src="js/ui.js?v=3"></script>
+  <script src="js/game.js?v=3"></script>
+</body>
+</html>
